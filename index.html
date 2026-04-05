@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoM DSCSA Test Kit</title>
+<script src="https://cdn.jsdelivr.net/npm/bwip-js@4.5.1/dist/bwip-js-min.js"></script>
+<style>
+:root{--bg:#0a0f1a;--card:#111827;--border:#1f2937;--text:#e5e7eb;--accent:#10b981;--red:#ef4444;--yellow:#f59e0b;--blue:#3b82f6;--purple:#8b5cf6}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:linear-gradient(135deg,#064e3b 0%,#0a0f1a 100%);padding:1.5rem;text-align:center;border-bottom:1px solid var(--accent)}
+.header h1{font-size:1.6rem;color:var(--accent);margin-bottom:0.3rem}
+.header p{color:#9ca3af;font-size:0.85rem;max-width:700px;margin:0 auto}
+.data-badge{display:inline-block;background:rgba(16,185,129,0.15);color:var(--accent);padding:0.2rem 0.6rem;border-radius:12px;font-size:0.75rem;margin-top:0.5rem}
+.main{max-width:1400px;margin:0 auto;padding:1rem}
+.tabs{display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:0.5rem 1rem;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:600;border:1px solid var(--border);background:var(--card);color:#9ca3af;transition:all 0.2s}
+.tab:hover{border-color:var(--accent);color:var(--text)}
+.tab.active{background:var(--accent);color:#000;border-color:var(--accent)}
+.panel{display:none}
+.panel.active{display:block}
+
+/* Controls */
+.ctrl-row{display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end}
+.ctrl-group{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:0.75rem;flex:1;min-width:180px}
+.ctrl-group label{display:block;font-size:0.7rem;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.4rem}
+select,input[type=text],input[type=number],input[type=search]{width:100%;padding:0.5rem;background:#1f2937;border:1px solid #374151;border-radius:6px;color:var(--text);font-size:0.85rem}
+select:focus,input:focus{outline:none;border-color:var(--accent)}
+.btn{padding:0.6rem 1.2rem;border:none;border-radius:6px;font-size:0.85rem;font-weight:600;cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.btn-sm{padding:0.35rem 0.7rem;font-size:0.75rem}
+.btn-primary{background:var(--accent);color:#000}.btn-primary:hover{background:#059669}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-warning{background:var(--yellow);color:#000}.btn-warning:hover{background:#d97706}
+.btn-blue{background:var(--blue);color:#fff}.btn-blue:hover{background:#2563eb}
+.btn-purple{background:var(--purple);color:#fff}.btn-purple:hover{background:#7c3aed}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-row{display:flex;gap:0.5rem;flex-wrap:wrap}
+
+/* Stats */
+.stats{display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:0.6rem 1rem;flex:1;min-width:120px;text-align:center}
+.stat .n{font-size:1.4rem;font-weight:700}.stat .l{font-size:0.7rem;color:#6b7280}
+.stat.g .n{color:var(--accent)}.stat.r .n{color:var(--red)}.stat.y .n{color:var(--yellow)}.stat.b .n{color:var(--blue)}.stat.p .n{color:var(--purple)}
+
+/* Barcode grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.card.recalled{border-color:var(--red)}.card.expired{border-color:var(--yellow)}.card.normal{border-color:var(--accent)}
+.card-hdr{padding:0.5rem 0.75rem;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.03em}
+.recalled .card-hdr{background:rgba(239,68,68,0.15);color:var(--red)}
+.expired .card-hdr{background:rgba(245,158,11,0.15);color:var(--yellow)}
+.normal .card-hdr{background:rgba(16,185,129,0.15);color:var(--accent)}
+.card-body{padding:0.75rem}
+.drug-name{font-size:1rem;font-weight:700;margin-bottom:0.15rem;line-height:1.2}
+.drug-meta{font-size:0.8rem;color:#9ca3af;margin-bottom:0.5rem}
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.3rem;margin-bottom:0.5rem}
+.data-item{font-size:0.75rem}.data-item span{color:#6b7280}
+.bc-wrap{background:#fff;padding:8px;border-radius:6px;text-align:center;margin-bottom:0.5rem;cursor:pointer}
+.bc-wrap:hover{box-shadow:0 0 0 2px var(--accent)}
+.bc-wrap canvas{max-width:100%;height:auto}
+.scan-str{background:#1f2937;padding:0.4rem;border-radius:4px;font-family:'Courier New',monospace;font-size:0.65rem;word-break:break-all;color:#6b7280;margin-bottom:0.4rem;max-height:40px;overflow:hidden}
+.copy-btn{background:#374151;border:1px solid #4b5563;color:#d1d5db;padding:0.3rem 0.6rem;border-radius:4px;font-size:0.7rem;cursor:pointer;width:auto}.copy-btn:hover{background:#4b5563}
+
+/* Fullscreen barcode modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:1000;justify-content:center;align-items:center;flex-direction:column}
+.modal-overlay.show{display:flex}
+.modal-bc{background:#fff;padding:40px;border-radius:16px;text-align:center;max-width:90vw}
+.modal-bc canvas{width:300px;height:300px}
+.modal-info{color:#fff;margin-top:1rem;font-size:1.1rem}
+.modal-sub{color:#9ca3af;font-size:0.85rem;margin-top:0.5rem}
+.modal-close{position:fixed;top:20px;right:20px;background:var(--red);color:#fff;border:none;padding:0.6rem 1.2rem;border-radius:8px;font-size:1rem;cursor:pointer;z-index:1001}
+
+/* Search/Filter */
+.search-bar{display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.search-bar input{flex:1;min-width:200px}
+.filter-chips{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1rem}
+.chip{padding:0.3rem 0.6rem;border-radius:12px;font-size:0.7rem;cursor:pointer;border:1px solid var(--border);background:var(--card);color:#9ca3af}
+.chip:hover,.chip.active{background:var(--accent);color:#000;border-color:var(--accent)}
+
+/* Database browser */
+.db-table{width:100%;border-collapse:collapse;font-size:0.8rem}
+.db-table th{background:#1f2937;padding:0.5rem;text-align:left;position:sticky;top:0;z-index:1;border-bottom:2px solid var(--accent)}
+.db-table td{padding:0.4rem 0.5rem;border-bottom:1px solid var(--border)}
+.db-table tr:hover{background:rgba(16,185,129,0.05)}
+.db-table-wrap{max-height:600px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
+.class-badge{padding:0.15rem 0.4rem;border-radius:4px;font-size:0.7rem;font-weight:600}
+.class-I{background:rgba(239,68,68,0.2);color:var(--red)}
+.class-II{background:rgba(245,158,11,0.2);color:var(--yellow)}
+.class-III{background:rgba(59,130,246,0.2);color:var(--blue)}
+
+/* AHK export */
+.ahk-output{background:#1f2937;border:1px solid var(--border);border-radius:8px;padding:1rem;font-family:'Courier New',monospace;font-size:0.75rem;white-space:pre-wrap;max-height:400px;overflow-y:auto;color:#9ca3af}
+
+/* Session log */
+.log-table{width:100%;border-collapse:collapse;font-size:0.75rem}
+.log-table th{background:#1f2937;padding:0.4rem;text-align:left}
+.log-table td{padding:0.3rem 0.4rem;border-bottom:1px solid var(--border)}
+
+/* Print styles */
+@media print{body{background:#fff;color:#000}.header,.tabs,.ctrl-row,.stats,.search-bar,.filter-chips,.btn-row,.copy-btn,.scan-str,.modal-overlay{display:none!important}.card{border:2px solid #000;break-inside:avoid}.card-hdr{color:#000!important;background:#eee!important}.bc-wrap{border:1px solid #ccc}.drug-name,.drug-meta,.data-item,.data-item span{color:#000!important}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>AutoM DSCSA Test Kit</h1>
+  <p>Generate scannable GS1 DataMatrix barcodes with real FDA recall data for testing pharmacy compliance software.</p>
+  <div class="data-badge" id="dataBadge">Loading FDA data...</div>
+</div>
+
+<div class="main">
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('generate')">Generate Barcodes</div>
+    <div class="tab" onclick="switchTab('database')">Browse Database</div>
+    <div class="tab" onclick="switchTab('export')">Export / AHK</div>
+    <div class="tab" onclick="switchTab('log')">Session Log</div>
+  </div>
+
+  <!-- ==================== GENERATE TAB ==================== -->
+  <div class="panel active" id="panel-generate">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <label>Test Scenario</label>
+        <select id="scenario">
+          <option value="mixed">Mixed Session (Real-World)</option>
+          <option value="clean">Clean Receiving (All Pass)</option>
+          <option value="recall_only">All Recalled Products</option>
+          <option value="expired_only">All Expired Products</option>
+          <option value="single_recall">Hidden Recall (1 in batch)</option>
+          <option value="near_expiry">Near-Expiry (30/60/90 day)</option>
+          <option value="class_i">Class I Only (Most Serious)</option>
+          <option value="suspect">Suspect Product Investigation</option>
+          <option value="duplicate_serial">Duplicate Serial Test</option>
+          <option value="multi_wholesaler">Multi-Wholesaler</option>
+          <option value="full_audit">Full Audit (50+ products)</option>
+          <option value="stress">Stress Test (100+ products)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Wholesaler</label>
+        <select id="wholesaler">
+          <option value="McKesson">McKesson</option>
+          <option value="Cencora">Cencora (AmerisourceBergen)</option>
+          <option value="Cardinal Health">Cardinal Health</option>
+          <option value="Anda">Anda (Teva)</option>
+          <option value="Morris & Dickson">Morris & Dickson</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Products</label>
+        <input type="number" id="numProducts" value="10" min="1" max="500">
+      </div>
+      <div class="ctrl-group">
+        <label>Filter Drug</label>
+        <input type="search" id="drugFilter" placeholder="e.g. metformin, losartan...">
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:1rem">
+      <button class="btn btn-primary" onclick="generateSession()">Generate Session</button>
+      <button class="btn btn-danger" onclick="generateSession('recall_only')">Recall Test</button>
+      <button class="btn btn-warning" onclick="generateSession('expired_only')">Expired Test</button>
+      <button class="btn btn-purple" onclick="generateSession('class_i')">Class I Test</button>
+      <button class="btn btn-blue" onclick="copyAllScanStrings()">Copy All Scan Strings</button>
+      <button class="btn btn-outline" onclick="exportAHKScript()">Export AHK Script</button>
+      <button class="btn btn-outline" onclick="window.print()">Print Barcodes</button>
+    </div>
+
+    <div class="stats" id="statsBar" style="display:none">
+      <div class="stat g"><div class="n" id="sNorm">0</div><div class="l">Normal</div></div>
+      <div class="stat r"><div class="n" id="sRecall">0</div><div class="l">Recalled</div></div>
+      <div class="stat y"><div class="n" id="sExp">0</div><div class="l">Expired</div></div>
+      <div class="stat p"><div class="n" id="sClassI">0</div><div class="l">Class I</div></div>
+      <div class="stat b"><div class="n" id="sTotal">0</div><div class="l">Total</div></div>
+    </div>
+
+    <div id="sessionInfo"></div>
+    <div class="grid" id="barcodeGrid"></div>
+  </div>
+
+  <!-- ==================== DATABASE TAB ==================== -->
+  <div class="panel" id="panel-database">
+    <div class="search-bar">
+      <input type="search" id="dbSearch" placeholder="Search drugs, manufacturers, lot numbers, NDCs...">
+      <button class="btn btn-primary btn-sm" onclick="searchDatabase()">Search</button>
+      <button class="btn btn-outline btn-sm" onclick="clearSearch()">Clear</button>
+    </div>
+    <div class="filter-chips" id="filterChips">
+      <div class="chip active" onclick="filterDB('all')">All</div>
+      <div class="chip" onclick="filterDB('Ongoing')">Ongoing</div>
+      <div class="chip" onclick="filterDB('Class I')">Class I</div>
+      <div class="chip" onclick="filterDB('Class II')">Class II</div>
+      <div class="chip" onclick="filterDB('Class III')">Class III</div>
+    </div>
+    <div class="stats" id="dbStats"></div>
+    <div class="db-table-wrap">
+      <table class="db-table">
+        <thead><tr>
+          <th>Drug</th><th>NDC</th><th>Manufacturer</th><th>Lots</th><th>Class</th><th>Status</th><th>Reason</th><th>Action</th>
+        </tr></thead>
+        <tbody id="dbBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== EXPORT TAB ==================== -->
+  <div class="panel" id="panel-export">
+    <h3 style="color:var(--accent);margin-bottom:1rem">Export Options</h3>
+    <div class="btn-row" style="margin-bottom:1rem">
+      <button class="btn btn-primary" onclick="exportScanStringsFile()">Download Scan Strings (.txt)</button>
+      <button class="btn btn-blue" onclick="exportCSV()">Download CSV Report</button>
+      <button class="btn btn-purple" onclick="exportAHKScript()">Generate AHK Script</button>
+      <button class="btn btn-warning" onclick="exportJSON()">Download Session JSON</button>
+    </div>
+    <h4 style="color:var(--text);margin:1rem 0 0.5rem">AutoHotKey Script Preview</h4>
+    <p style="font-size:0.8rem;color:#6b7280;margin-bottom:0.5rem">Copy this into a .ahk file and run with AutoHotKey v2 on Windows. Press F5 in AutoM to type each scan.</p>
+    <div class="ahk-output" id="ahkPreview">Generate a session first to see the AHK script.</div>
+  </div>
+
+  <!-- ==================== LOG TAB ==================== -->
+  <div class="panel" id="panel-log">
+    <h3 style="color:var(--accent);margin-bottom:1rem">Session Log</h3>
+    <div class="btn-row" style="margin-bottom:1rem">
+      <button class="btn btn-blue btn-sm" onclick="exportSessionLog()">Export Log CSV</button>
+      <button class="btn btn-outline btn-sm" onclick="clearLog()">Clear Log</button>
+    </div>
+    <div class="db-table-wrap" style="max-height:500px">
+      <table class="log-table">
+        <thead><tr><th>#</th><th>Time</th><th>Drug</th><th>NDC</th><th>Lot</th><th>Exp</th><th>Type</th><th>Serial</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Fullscreen barcode modal -->
+<div class="modal-overlay" id="barcodeModal" onclick="closeModal()">
+  <button class="modal-close" onclick="closeModal()">Close (ESC)</button>
+  <div class="modal-bc" onclick="event.stopPropagation()">
+    <canvas id="modalCanvas"></canvas>
+  </div>
+  <div class="modal-info" id="modalDrug"></div>
+  <div class="modal-sub" id="modalDetails"></div>
+  <div class="modal-sub">Point your phone's barcode scanner app at this code</div>
+</div>
+
+<script>
+// ===== GLOBAL STATE =====
+let fdaData = null;          // Loaded from fda_recalls.json
+let allScanStrings = [];     // Current session scan strings
+let sessionProducts = [];    // Current session products
+let sessionLog = [];         // Log of all scans
+let dbFilter = 'all';
+
+// ===== HARDCODED FALLBACK DATA (if JSON not available) =====
+const FALLBACK_RECALLED = [
+  {drug:"Atorvastatin Calcium 80mg Tablet",ndcs:["67877-0514-90"],manufacturer:"Ascend Laboratories",lots:[{lot:"25140249",exp:"260831"},{lot:"25140247",exp:"261031"},{lot:"24144999",exp:"260930"},{lot:"24144942",exp:"260731"},{lot:"24144845",exp:"260630"},{lot:"24144713",exp:"260831"},{lot:"24144652",exp:"260731"},{lot:"24143898",exp:"260630"}],reason:"Failed Dissolution Specifications",classification:"Class II",recall_number:"D-0020-2026",status:"Ongoing"},
+  {drug:"Atorvastatin Calcium 10mg Tablet",ndcs:["67877-0511-90"],manufacturer:"Ascend Laboratories",lots:[{lot:"24143582",exp:"260630"},{lot:"24143412",exp:"260531"}],reason:"Failed Dissolution Specifications",classification:"Class II",recall_number:"D-0020-2026",status:"Ongoing"},
+  {drug:"Metformin HCl ER 1000mg Tablet",ndcs:["68462-0521-90"],manufacturer:"Glenmark Pharmaceuticals",lots:[{lot:"17232088",exp:"250930"},{lot:"17232093",exp:"250930"}],reason:"CGMP Deviations",classification:"Class II",recall_number:"D-0348-2025",status:"Ongoing"},
+  {drug:"Metformin HCl ER 500mg Tablet",ndcs:["50090-1494-03"],manufacturer:"A-S Medication Solutions",lots:[{lot:"4260340",exp:"251231"}],reason:"Foreign tablets/capsules found",classification:"Class II",recall_number:"D-XXXX-2025",status:"Ongoing"},
+  {drug:"Losartan Potassium 50mg Tablet",ndcs:["00591-3746-00"],manufacturer:"Teva Pharmaceuticals",lots:[{lot:"1169752A",exp:"260630"},{lot:"1169753A",exp:"260731"}],reason:"NMBA in API",classification:"Class II",recall_number:"D-1455-2019",status:"Ongoing"},
+  {drug:"Losartan Potassium 50mg Tablet",ndcs:["31722-0701-90"],manufacturer:"Camber Pharmaceuticals",lots:[{lot:"LOP17026",exp:"260131"},{lot:"LOP17033",exp:"260228"},{lot:"LOP17041",exp:"260331"},{lot:"LOP17095",exp:"260930"}],reason:"NMBA detected in API",classification:"Class II",recall_number:"D-XXXX-2019",status:"Ongoing"},
+  {drug:"Losartan Potassium 100mg Tablet",ndcs:["13668-0115-90"],manufacturer:"Torrent Pharmaceuticals",lots:[{lot:"4DU3E016",exp:"260430"},{lot:"4DU3E017",exp:"260531"},{lot:"4DU3E018",exp:"260630"},{lot:"4DU3E019",exp:"260731"}],reason:"NMBA above acceptable intake limit",classification:"Class II",recall_number:"D-XXXX-2019",status:"Ongoing"},
+  {drug:"Lisinopril/HCTZ 20mg/12.5mg Tablet",ndcs:["68180-0519-01"],manufacturer:"Lupin Pharmaceuticals",lots:[{lot:"QA01081",exp:"270430"}],reason:"Foreign atazanavir/ritonavir tablet found",classification:"Class II",recall_number:"D-XXXX-2025",status:"Ongoing"},
+  {drug:"Gabapentin 600mg Tablet",ndcs:["68462-0126-05"],manufacturer:"Glenmark Pharmaceuticals",lots:[{lot:"17231015",exp:"250430"},{lot:"17231128",exp:"250531"},{lot:"17231138",exp:"250630"},{lot:"17232015",exp:"250831"},{lot:"17232016",exp:"250831"},{lot:"17232034",exp:"250930"},{lot:"17232041",exp:"250930"}],reason:"CGMP Deviations",classification:"Class II",recall_number:"D-0348-2025",status:"Ongoing"},
+  {drug:"Levothyroxine Sodium 150mcg Tablet",ndcs:["00378-1815-77"],manufacturer:"Viatris Inc (Mylan)",lots:[{lot:"8177720",exp:"250630"},{lot:"3200218",exp:"250831"}],reason:"Potency failures / Out of specification",classification:"Class I",recall_number:"D-0120-2025",status:"Ongoing"},
+  {drug:"Amlodipine/Valsartan 5/160mg Tablet",ndcs:["00093-7367-56"],manufacturer:"Teva Pharmaceuticals",lots:[{lot:"23X017",exp:"260131"},{lot:"23X018",exp:"260228"},{lot:"23X019",exp:"260331"},{lot:"23X024",exp:"260531"}],reason:"NDEA detected",classification:"Class II",recall_number:"D-XXXX-2020",status:"Ongoing"},
+  {drug:"Bisoprolol/HCTZ 2.5mg/6.25mg Tablet",ndcs:["29300-0187-01"],manufacturer:"Unichem Pharmaceuticals",lots:[{lot:"GBHL24005A",exp:"261231"}],reason:"N-Nitroso Bisoprolol above acceptable limits",classification:"Class II",recall_number:"D-0301-2026",status:"Ongoing"},
+  {drug:"Omeprazole 20mg Capsule DR",ndcs:["82009-0022-10"],manufacturer:"Dr. Reddy's Laboratories",lots:[{lot:"C2403017",exp:"261231"}],reason:"CGMP Deviations",classification:"Class II",recall_number:"D-XXXX-2025",status:"Ongoing"},
+  {drug:"Spironolactone 25mg Tablet",ndcs:["53489-0143-01"],manufacturer:"Sun Pharmaceutical",lots:[{lot:"P3314",exp:"261130"}],reason:"CGMP Deviations",classification:"Class II",recall_number:"D-XXXX-2025",status:"Ongoing"},
+  {drug:"TraZODONE 100mg Tablet",ndcs:["42291-0834-10"],manufacturer:"AVKARE Inc",lots:[{lot:"36783",exp:"220630"}],reason:"Mixed with sildenafil in bottles",classification:"Class I",recall_number:"D-0168-2021",status:"Terminated"},
+  {drug:"Levothyroxine Sodium 100mcg Tablet",ndcs:["00378-1809-77"],manufacturer:"Viatris Inc (Mylan)",lots:[{lot:"8171269",exp:"241130"},{lot:"8179579",exp:"250131"},{lot:"3183815",exp:"250228"},{lot:"3189147",exp:"250331"},{lot:"3192027",exp:"250430"}],reason:"Potency failures",classification:"Class I",recall_number:"D-XXXX-2025",status:"Ongoing"},
+  {drug:"Gabapentin 100mg Capsule",ndcs:["00904-6665-61"],manufacturer:"Major Pharmaceuticals",lots:[{lot:"M04950",exp:"260131"},{lot:"M04989",exp:"260228"},{lot:"M04990",exp:"260331"},{lot:"M05056",exp:"260430"},{lot:"M05150",exp:"260531"},{lot:"M05205",exp:"260630"},{lot:"M05290",exp:"260731"},{lot:"M05312",exp:"260831"},{lot:"M05342",exp:"260930"},{lot:"M05369",exp:"261031"},{lot:"M05386",exp:"261130"}],reason:"CGMP Deviations",classification:"Class II",recall_number:"D-XXXX-2025",status:"Ongoing"},
+  {drug:"Haloperidol Decanoate 50mg/mL Injection",ndcs:["68001-0580-41"],manufacturer:"Somerset Therapeutics",lots:[{lot:"A240467B",exp:"260831"}],reason:"Sterility concerns",classification:"Class II",recall_number:"D-0356-2025",status:"Ongoing"},
+  {drug:"Valsartan/HCTZ 320/25mg Tablet",ndcs:["00378-6325-93"],manufacturer:"Mylan Laboratories",lots:[{lot:"3084860",exp:"210430"},{lot:"3088637",exp:"210531"},{lot:"3093804",exp:"210731"}],reason:"NDEA impurity",classification:"Class II",recall_number:"D-0332-2019",status:"Ongoing"},
+  {drug:"Losartan/HCTZ 100/12.5mg Tablet",ndcs:["13668-0117-90"],manufacturer:"Torrent Pharmaceuticals",lots:[{lot:"BEF8D007",exp:"260131"},{lot:"BEF8D012",exp:"260228"},{lot:"BEF8D025",exp:"260331"},{lot:"BEF8D040",exp:"260430"},{lot:"BEF8D058",exp:"260531"}],reason:"NMBA above limit",classification:"Class II",recall_number:"D-XXXX-2019",status:"Ongoing"},
+];
+
+const FALLBACK_NORMAL = [
+  {drug:"Metformin HCl 500mg",ndc:"00093-1048-01",mfr:"Teva",lot:"T260145A",exp:"280131"},
+  {drug:"Metformin HCl 1000mg",ndc:"00093-1048-10",mfr:"Teva",lot:"T260289B",exp:"280331"},
+  {drug:"Lisinopril 10mg",ndc:"00591-0407-01",mfr:"Actavis",lot:"AC260034",exp:"280228"},
+  {drug:"Lisinopril 20mg",ndc:"00591-0408-01",mfr:"Actavis",lot:"AC260112",exp:"280430"},
+  {drug:"Lisinopril 40mg",ndc:"00591-0409-01",mfr:"Actavis",lot:"AC260201",exp:"280531"},
+  {drug:"Amlodipine Besylate 5mg",ndc:"00093-7809-56",mfr:"Teva",lot:"T260501C",exp:"280630"},
+  {drug:"Amlodipine Besylate 10mg",ndc:"00093-7810-56",mfr:"Teva",lot:"T260502D",exp:"280731"},
+  {drug:"Atorvastatin 10mg",ndc:"00093-5055-98",mfr:"Teva",lot:"T260611A",exp:"280831"},
+  {drug:"Atorvastatin 20mg",ndc:"00093-5057-98",mfr:"Teva",lot:"T260612B",exp:"280930"},
+  {drug:"Atorvastatin 40mg",ndc:"00093-5058-98",mfr:"Teva",lot:"T260613C",exp:"281031"},
+  {drug:"Omeprazole 20mg",ndc:"00378-6150-01",mfr:"Mylan",lot:"3260041",exp:"280228"},
+  {drug:"Losartan 50mg",ndc:"13668-0116-90",mfr:"Torrent",lot:"BDK2F001",exp:"281031"},
+  {drug:"Gabapentin 300mg",ndc:"69097-0813-01",mfr:"Teva",lot:"GG26045A",exp:"280430"},
+  {drug:"HCTZ 25mg",ndc:"00591-0862-01",mfr:"Actavis",lot:"AC260330",exp:"280630"},
+  {drug:"Metoprolol ER 25mg",ndc:"00378-0181-01",mfr:"Mylan",lot:"3260178",exp:"280831"},
+  {drug:"Levothyroxine 50mcg",ndc:"00378-1805-01",mfr:"Mylan",lot:"3260205",exp:"280930"},
+  {drug:"Tramadol 50mg",ndc:"00093-0058-01",mfr:"Teva",lot:"T260715E",exp:"281130"},
+  {drug:"Sertraline 50mg",ndc:"00093-7195-56",mfr:"Teva",lot:"T260801F",exp:"280131"},
+  {drug:"Fluoxetine 20mg",ndc:"00093-7196-56",mfr:"Teva",lot:"T260802G",exp:"280228"},
+  {drug:"Pantoprazole 40mg",ndc:"00093-0108-56",mfr:"Teva",lot:"T260901H",exp:"280331"},
+  {drug:"Montelukast 10mg",ndc:"00093-7350-56",mfr:"Teva",lot:"T261001J",exp:"280430"},
+  {drug:"Escitalopram 10mg",ndc:"00093-5851-56",mfr:"Teva",lot:"T261101K",exp:"280531"},
+  {drug:"Duloxetine 30mg",ndc:"00093-7061-56",mfr:"Teva",lot:"T261201L",exp:"280630"},
+  {drug:"Rosuvastatin 10mg",ndc:"00093-7194-56",mfr:"Teva",lot:"T261301M",exp:"280731"},
+  {drug:"Allopurinol 300mg",ndc:"00093-0058-10",mfr:"Teva",lot:"T261401N",exp:"280831"},
+];
+
+// ===== CORE FUNCTIONS =====
+
+function ndcToGTIN14(ndc, indicator='0') {
+  const clean = ndc.replace(/-/g, '');
+  // Drop the first digit (HIPAA padding zero) to get 10-digit FDA NDC
+  const ndc10 = clean.length === 11 ? clean.substring(1) : clean.substring(0, 10);
+  const base13 = indicator + '03' + ndc10;
+  if (base13.length !== 13) return '00000000000000'; // Safety
+  let sum = 0;
+  for (let i = 0; i < 13; i++) {
+    sum += parseInt(base13[i]) * ((i % 2 === 0) ? 3 : 1);
+  }
+  return base13 + ((10 - (sum % 10)) % 10).toString();
+}
+
+function buildScanString(gtin14, exp, lot, serial) {
+  return '01' + gtin14 + '17' + exp + '10' + lot + String.fromCharCode(29) + '21' + serial;
+}
+
+function genSerial() {
+  const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let s = '';
+  for (let i = 0; i < 12; i++) s += c[Math.floor(Math.random() * c.length)];
+  return s;
+}
+
+function fmtExp(yy) {
+  const months = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${months[parseInt(yy.substring(2,4))]} 20${yy.substring(0,2)}`;
+}
+
+function isExpired(yy) {
+  const y = 2000 + parseInt(yy.substring(0,2));
+  const m = parseInt(yy.substring(2,4)) - 1;
+  const d = parseInt(yy.substring(4,6)) || 28;
+  return new Date(y, m, d) < new Date();
+}
+
+function isNearExpiry(yy, days=90) {
+  const y = 2000 + parseInt(yy.substring(0,2));
+  const m = parseInt(yy.substring(2,4)) - 1;
+  const d = parseInt(yy.substring(4,6)) || 28;
+  const expDate = new Date(y, m, d);
+  const now = new Date();
+  const diff = (expDate - now) / (1000*60*60*24);
+  return diff > 0 && diff <= days;
+}
+
+// ===== DATA LOADING =====
+
+async function loadData() {
+  try {
+    const resp = await fetch('fda_recalls.json');
+    if (resp.ok) {
+      fdaData = await resp.json();
+      document.getElementById('dataBadge').textContent =
+        `${fdaData.total_products} recalled products | ${fdaData.total_lot_entries} lot entries | Harvested ${fdaData.harvested}`;
+      renderDatabase();
+      return;
+    }
+  } catch(e) {}
+
+  // Fallback to hardcoded data
+  fdaData = { products: FALLBACK_RECALLED, total_products: FALLBACK_RECALLED.length,
+    total_lot_entries: FALLBACK_RECALLED.reduce((s,p) => s + p.lots.length, 0) };
+  document.getElementById('dataBadge').textContent =
+    `${fdaData.total_products} recalled products (built-in) | Run harvest_fda.py for hundreds more`;
+  renderDatabase();
+}
+
+// ===== TAB SWITCHING =====
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ===== SESSION GENERATION =====
+
+function generateSession(overrideScenario) {
+  const scenario = overrideScenario || document.getElementById('scenario').value;
+  const wholesaler = document.getElementById('wholesaler').value;
+  let num = parseInt(document.getElementById('numProducts').value) || 10;
+  const filterDrug = document.getElementById('drugFilter').value.toLowerCase().trim();
+
+  const grid = document.getElementById('barcodeGrid');
+  grid.innerHTML = '';
+  allScanStrings = [];
+  sessionProducts = [];
+
+  let recalledPool = fdaData.products.filter(p => p.lots && p.lots.length > 0 && p.ndcs && p.ndcs.length > 0);
+  if (filterDrug) {
+    recalledPool = recalledPool.filter(p =>
+      p.drug.toLowerCase().includes(filterDrug) ||
+      p.manufacturer.toLowerCase().includes(filterDrug)
+    );
+  }
+
+  let products = [];
+  let nC=0, rC=0, eC=0, c1C=0;
+
+  // Helper: pick a recalled product entry
+  function pickRecalled() {
+    if (recalledPool.length === 0) return null;
+    const p = recalledPool[Math.floor(Math.random() * recalledPool.length)];
+    const lotEntry = p.lots[Math.floor(Math.random() * p.lots.length)];
+    return {
+      drug: p.drug, ndc: p.ndcs[0], manufacturer: p.manufacturer,
+      lot: lotEntry.lot, exp: lotEntry.exp, type: 'recalled',
+      reason: p.reason, classification: p.classification,
+      recall_number: p.recall_number, status: p.status
+    };
+  }
+
+  function pickNormal() {
+    const p = FALLBACK_NORMAL[Math.floor(Math.random() * FALLBACK_NORMAL.length)];
+    return { drug: p.drug, ndc: p.ndc, manufacturer: p.mfr, lot: p.lot, exp: p.exp, type: 'normal' };
+  }
+
+  function pickExpired() {
+    const p = FALLBACK_NORMAL[Math.floor(Math.random() * FALLBACK_NORMAL.length)];
+    // Generate a past expiration
+    const pastExps = ['240630','241130','250131','250228','240930','241231','250331'];
+    return { drug: p.drug, ndc: p.ndc, manufacturer: p.mfr,
+      lot: p.lot.replace('26', '23'), exp: pastExps[Math.floor(Math.random() * pastExps.length)], type: 'expired' };
+  }
+
+  // Build product list based on scenario
+  switch(scenario) {
+    case 'clean':
+      for (let i = 0; i < num; i++) { products.push(pickNormal()); nC++; }
+      break;
+    case 'recall_only':
+      for (let i = 0; i < num; i++) { const r = pickRecalled(); if(r){products.push(r);rC++;if(r.classification==='Class I')c1C++;} }
+      break;
+    case 'expired_only':
+      for (let i = 0; i < num; i++) { products.push(pickExpired()); eC++; }
+      break;
+    case 'single_recall':
+      for (let i = 0; i < num-1; i++) { products.push(pickNormal()); nC++; }
+      const sr = pickRecalled();
+      if(sr){products.splice(Math.floor(Math.random()*products.length),0,sr);rC++;if(sr.classification==='Class I')c1C++;}
+      break;
+    case 'class_i':
+      const classI = recalledPool.filter(p => p.classification === 'Class I');
+      const pool = classI.length > 0 ? classI : recalledPool;
+      for (let i = 0; i < num; i++) {
+        const p = pool[i % pool.length];
+        const le = p.lots[Math.floor(Math.random()*p.lots.length)];
+        products.push({drug:p.drug,ndc:p.ndcs[0],manufacturer:p.manufacturer,lot:le.lot,exp:le.exp,type:'recalled',reason:p.reason,classification:p.classification,recall_number:p.recall_number});
+        rC++;c1C++;
+      }
+      break;
+    case 'near_expiry':
+      // Generate products expiring within 30/60/90 days
+      const now = new Date();
+      for (let i = 0; i < num; i++) {
+        const p = FALLBACK_NORMAL[i % FALLBACK_NORMAL.length];
+        const daysOut = [15, 25, 35, 45, 60, 75, 85][Math.floor(Math.random()*7)];
+        const expDate = new Date(now.getTime() + daysOut * 86400000);
+        const exp = `${String(expDate.getFullYear()).slice(2)}${String(expDate.getMonth()+1).padStart(2,'0')}${String(expDate.getDate()).padStart(2,'0')}`;
+        products.push({drug:p.drug,ndc:p.ndc,manufacturer:p.mfr,lot:p.lot,exp:exp,type:'normal'});
+        nC++;
+      }
+      break;
+    case 'suspect':
+      // Mix of recalled (suspect) and normal, for investigation workflow
+      for (let i = 0; i < Math.max(3, Math.floor(num*0.3)); i++) {
+        const r=pickRecalled();if(r){products.push(r);rC++;if(r.classification==='Class I')c1C++;}
+      }
+      while(products.length < num) { products.push(pickNormal()); nC++; }
+      break;
+    case 'duplicate_serial':
+      // Generate products with duplicate serials to test detection
+      const baseProd = pickNormal();
+      const dupSerial = genSerial();
+      for (let i = 0; i < num; i++) {
+        const p = i < 2 ? {...baseProd} : pickNormal();
+        p._forceSerial = i < 2 ? dupSerial : null;
+        products.push(p);
+        nC++;
+      }
+      break;
+    case 'multi_wholesaler':
+      for (let i = 0; i < num; i++) {
+        if (i % 3 === 0) { const r=pickRecalled();if(r){products.push(r);rC++;} }
+        else { products.push(pickNormal()); nC++; }
+      }
+      break;
+    case 'full_audit':
+      num = Math.max(num, 50);
+      for (let i = 0; i < Math.floor(num*0.6); i++) { products.push(pickNormal()); nC++; }
+      for (let i = 0; i < Math.floor(num*0.25); i++) { const r=pickRecalled();if(r){products.push(r);rC++;if(r.classification==='Class I')c1C++;} }
+      for (let i = 0; i < Math.floor(num*0.15); i++) { products.push(pickExpired()); eC++; }
+      break;
+    case 'stress':
+      num = Math.max(num, 100);
+      for (let i = 0; i < num; i++) {
+        const roll = Math.random();
+        if (roll < 0.5) { products.push(pickNormal()); nC++; }
+        else if (roll < 0.8) { const r=pickRecalled();if(r){products.push(r);rC++;if(r.classification==='Class I')c1C++;} else {products.push(pickNormal());nC++;} }
+        else { products.push(pickExpired()); eC++; }
+      }
+      break;
+    case 'mixed':
+    default:
+      const nN = Math.max(1, Math.floor(num*0.55));
+      const nR = Math.max(1, Math.floor(num*0.3));
+      const nE = Math.max(1, num - nN - nR);
+      for (let i=0;i<nN;i++){products.push(pickNormal());nC++;}
+      for (let i=0;i<nR;i++){const r=pickRecalled();if(r){products.push(r);rC++;if(r.classification==='Class I')c1C++;}else{products.push(pickNormal());nC++;}}
+      for (let i=0;i<nE;i++){products.push(pickExpired());eC++;}
+      // Shuffle
+      for (let i=products.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[products[i],products[j]]=[products[j],products[i]];}
+      break;
+  }
+
+  // Session info
+  const now = new Date();
+  const sid = 'SES-' + now.toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.floor(Math.random()*9000+1000);
+  document.getElementById('sessionInfo').innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-bottom:1rem">
+      <span style="color:var(--accent);font-weight:700">Session ${sid}</span> |
+      <strong>${wholesaler}</strong> | ${now.toLocaleDateString()} | ${products.length} products | ${scenario.replace(/_/g,' ')}
+    </div>`;
+
+  // Stats
+  document.getElementById('statsBar').style.display = 'flex';
+  document.getElementById('sNorm').textContent = nC;
+  document.getElementById('sRecall').textContent = rC;
+  document.getElementById('sExp').textContent = eC;
+  document.getElementById('sClassI').textContent = c1C;
+  document.getElementById('sTotal').textContent = products.length;
+
+  // Generate cards
+  products.forEach((p, idx) => {
+    const gtin14 = ndcToGTIN14(p.ndc);
+    const serial = p._forceSerial || genSerial();
+    const scanStr = buildScanString(gtin14, p.exp, p.lot, serial);
+    allScanStrings.push(scanStr);
+    sessionProducts.push({...p, gtin14, serial, scanStr, index: idx});
+
+    // Log
+    sessionLog.push({
+      time: new Date().toISOString(),
+      drug: p.drug, ndc: p.ndc, lot: p.lot, exp: p.exp,
+      type: p.type, serial, session: sid
+    });
+
+    const card = document.createElement('div');
+    card.className = `card ${p.type}`;
+    const label = p.type === 'recalled' ? `RECALLED - ${p.classification || 'Class II'}` : p.type === 'expired' ? 'EXPIRED' : 'VERIFIED';
+
+    card.innerHTML = `
+      <div class="card-hdr">${label}${p.reason ? ' - ' + p.reason.substring(0,45) : ''}</div>
+      <div class="card-body">
+        <div class="drug-name">${p.drug}</div>
+        <div class="drug-meta">${p.manufacturer || ''}</div>
+        <div class="data-grid">
+          <div class="data-item"><span>NDC:</span> ${p.ndc}</div>
+          <div class="data-item"><span>GTIN:</span> ${gtin14}</div>
+          <div class="data-item"><span>Lot:</span> ${p.lot}</div>
+          <div class="data-item"><span>Exp:</span> ${fmtExp(p.exp)}</div>
+          <div class="data-item"><span>Serial:</span> ${serial}</div>
+          ${p.recall_number ? `<div class="data-item"><span>Recall:</span> ${p.recall_number}</div>` : ''}
+        </div>
+        <div class="bc-wrap" onclick="showFullscreen(${idx})">
+          <canvas id="bc-${idx}"></canvas>
+        </div>
+        <div class="scan-str">${scanStr.replace(/\x1d/g,'<GS>')}</div>
+        <button class="copy-btn" onclick="copyScan(${idx})">Copy Scan String</button>
+      </div>`;
+    grid.appendChild(card);
+
+    // Render barcode
+    try {
+      bwipjs.toCanvas(`bc-${idx}`, { bcid:'gs1datamatrix', text:scanStr, scale:3, padding:2, parsefnc:true });
+    } catch(e) {
+      try { bwipjs.toCanvas(`bc-${idx}`, { bcid:'datamatrix', text:scanStr, scale:3, padding:2 }); } catch(e2) {}
+    }
+  });
+
+  updateLogTable();
+  updateAHKPreview();
+}
+
+// ===== MODAL / FULLSCREEN BARCODE =====
+
+function showFullscreen(idx) {
+  const p = sessionProducts[idx];
+  const modal = document.getElementById('barcodeModal');
+  modal.classList.add('show');
+  document.getElementById('modalDrug').textContent = `${p.drug} | Lot: ${p.lot}`;
+  document.getElementById('modalDetails').textContent = `NDC: ${p.ndc} | Exp: ${fmtExp(p.exp)} | Serial: ${p.serial}`;
+
+  try {
+    bwipjs.toCanvas('modalCanvas', { bcid:'gs1datamatrix', text:p.scanStr, scale:8, padding:4, parsefnc:true });
+  } catch(e) {
+    try { bwipjs.toCanvas('modalCanvas', { bcid:'datamatrix', text:p.scanStr, scale:8, padding:4 }); } catch(e2) {}
+  }
+}
+
+function closeModal() { document.getElementById('barcodeModal').classList.remove('show'); }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+// ===== COPY / EXPORT =====
+
+function copyScan(idx) {
+  navigator.clipboard.writeText(allScanStrings[idx]).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy Scan String', 1500);
+  });
+}
+
+function copyAllScanStrings() {
+  if (!allScanStrings.length) { alert('Generate a session first!'); return; }
+  navigator.clipboard.writeText(allScanStrings.join('\n')).then(() =>
+    alert(`Copied ${allScanStrings.length} scan strings!`));
+}
+
+function exportScanStringsFile() {
+  if (!allScanStrings.length) { alert('Generate a session first!'); return; }
+  // Replace GS char with visible placeholder for text file
+  const content = allScanStrings.map(s => s.replace(/\x1d/g, '{GS}')).join('\n');
+  downloadFile('scan_strings.txt', content);
+}
+
+function exportCSV() {
+  if (!sessionProducts.length) { alert('Generate a session first!'); return; }
+  let csv = 'Drug,NDC,GTIN-14,Lot,Expiration,Serial,Type,Classification,Reason,Recall#\n';
+  sessionProducts.forEach(p => {
+    csv += `"${p.drug}","${p.ndc}","${p.gtin14}","${p.lot}","${fmtExp(p.exp)}","${p.serial}","${p.type}","${p.classification||''}","${(p.reason||'').replace(/"/g,"'")}","${p.recall_number||''}"\n`;
+  });
+  downloadFile('autom_test_session.csv', csv);
+}
+
+function exportJSON() {
+  if (!sessionProducts.length) { alert('Generate a session first!'); return; }
+  downloadFile('autom_test_session.json', JSON.stringify(sessionProducts, null, 2));
+}
+
+function exportAHKScript() {
+  if (!allScanStrings.length) { alert('Generate a session first!'); return; }
+  const ahk = generateAHKContent();
+  downloadFile('autom_scan_session.ahk', ahk);
+}
+
+function generateAHKContent() {
+  let ahk = `; AutoM DSCSA Test Kit - Generated Scan Session\n`;
+  ahk += `; Generated: ${new Date().toISOString()}\n`;
+  ahk += `; Products: ${sessionProducts.length}\n`;
+  ahk += `; Instructions: Focus AutoM's input field, then press F5 for each scan\n`;
+  ahk += `#Requires AutoHotkey v2.0\n#SingleInstance Force\n\n`;
+  ahk += `global scans := [\n`;
+
+  sessionProducts.forEach((p, i) => {
+    const ss = allScanStrings[i].replace(/\x1d/g, '` + "`" + `Chr(29)` + "`" + `');
+    // For AHK, we need to build the string with Chr(29) for GS
+    const parts = allScanStrings[i].split(String.fromCharCode(29));
+    const ahkStr = parts.map(s => `"${s}"`).join(' . Chr(29) . ');
+    ahk += `  ${ahkStr},  ; ${p.drug} | Lot: ${p.lot}\n`;
+  });
+
+  ahk += `]\n\nglobal idx := 0\n\n`;
+  ahk += `F5::{\n  global idx, scans\n  if (idx >= scans.Length) {\n    MsgBox("All ${sessionProducts.length} scans complete!")\n    return\n  }\n  idx++\n  s := scans[idx]\n  Sleep(300)\n  Loop Parse, s {\n    if (Ord(A_LoopField) = 29)\n      SendInput("{U+001D}")\n    else\n      SendInput("{Raw}" . A_LoopField)\n    Sleep(15)\n  }\n  Sleep(50)\n  SendInput("{Enter}")\n  ToolTip("Scan " . idx . " of " . scans.Length . " sent")\n  SetTimer(() => ToolTip(), -2000)\n}\n\n`;
+  ahk += `F7::{\n  MsgBox("Session complete. " . idx . " scans sent.")\n  ExitApp()\n}\n`;
+
+  return ahk;
+}
+
+function updateAHKPreview() {
+  const el = document.getElementById('ahkPreview');
+  if (sessionProducts.length > 0) {
+    el.textContent = generateAHKContent();
+  }
+}
+
+function downloadFile(name, content) {
+  const blob = new Blob([content], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ===== DATABASE BROWSER =====
+
+function renderDatabase() {
+  if (!fdaData || !fdaData.products) return;
+
+  const body = document.getElementById('dbBody');
+  body.innerHTML = '';
+
+  let filtered = fdaData.products;
+  const search = (document.getElementById('dbSearch')?.value || '').toLowerCase();
+
+  if (search) {
+    filtered = filtered.filter(p =>
+      p.drug.toLowerCase().includes(search) ||
+      p.manufacturer.toLowerCase().includes(search) ||
+      p.reason.toLowerCase().includes(search) ||
+      (p.ndcs||[]).some(n => n.includes(search)) ||
+      p.lots.some(l => l.lot.toLowerCase().includes(search))
+    );
+  }
+
+  if (dbFilter !== 'all') {
+    if (dbFilter === 'Ongoing') filtered = filtered.filter(p => p.status === 'Ongoing' || p.status === 'On-Going');
+    else filtered = filtered.filter(p => p.classification === dbFilter);
+  }
+
+  // Stats
+  document.getElementById('dbStats').innerHTML = `
+    <div class="stat b"><div class="n">${filtered.length}</div><div class="l">Matching</div></div>
+    <div class="stat r"><div class="n">${filtered.filter(p=>p.classification==='Class I').length}</div><div class="l">Class I</div></div>
+    <div class="stat y"><div class="n">${filtered.filter(p=>p.classification==='Class II').length}</div><div class="l">Class II</div></div>
+    <div class="stat g"><div class="n">${filtered.reduce((s,p)=>s+p.lots.length,0)}</div><div class="l">Lot Entries</div></div>
+  `;
+
+  filtered.slice(0, 200).forEach(p => {
+    const tr = document.createElement('tr');
+    const classMap = {'Class I':'class-I','Class II':'class-II','Class III':'class-III'};
+    tr.innerHTML = `
+      <td style="max-width:200px">${p.drug.substring(0,60)}</td>
+      <td style="font-family:monospace;font-size:0.75rem">${(p.ndcs||[]).slice(0,2).join(', ')}</td>
+      <td>${p.manufacturer.substring(0,25)}</td>
+      <td style="font-size:0.7rem">${p.lots.slice(0,3).map(l=>l.lot).join(', ')}${p.lots.length>3?' +' +(p.lots.length-3):''}
+      </td>
+      <td><span class="class-badge ${classMap[p.classification]||''}">${p.classification}</span></td>
+      <td style="font-size:0.7rem">${p.status}</td>
+      <td style="font-size:0.7rem;max-width:150px">${p.reason.substring(0,40)}</td>
+      <td><button class="btn btn-sm btn-primary" onclick="addToSession('${p.ndcs?.[0]}','${p.lots[0]?.lot}','${p.lots[0]?.exp}')">Add</button></td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function searchDatabase() { renderDatabase(); }
+function clearSearch() { document.getElementById('dbSearch').value = ''; dbFilter='all'; renderDatabase(); }
+function filterDB(f) {
+  dbFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  renderDatabase();
+}
+
+function addToSession(ndc, lot, exp) {
+  // Quick add a specific product to the current scan queue
+  const gtin = ndcToGTIN14(ndc);
+  const serial = genSerial();
+  const scanStr = buildScanString(gtin, exp, lot, serial);
+  navigator.clipboard.writeText(scanStr).then(() => {
+    alert(`Copied scan string for ${ndc} Lot:${lot} to clipboard!`);
+  });
+}
+
+// ===== LOG =====
+
+function updateLogTable() {
+  const body = document.getElementById('logBody');
+  body.innerHTML = '';
+  sessionLog.slice(-100).reverse().forEach((entry, i) => {
+    const tr = document.createElement('tr');
+    const typeColor = entry.type === 'recalled' ? 'var(--red)' : entry.type === 'expired' ? 'var(--yellow)' : 'var(--accent)';
+    tr.innerHTML = `
+      <td>${sessionLog.length - i}</td>
+      <td>${new Date(entry.time).toLocaleTimeString()}</td>
+      <td>${entry.drug.substring(0,30)}</td>
+      <td style="font-family:monospace">${entry.ndc}</td>
+      <td>${entry.lot}</td>
+      <td>${fmtExp(entry.exp)}</td>
+      <td style="color:${typeColor};font-weight:600">${entry.type.toUpperCase()}</td>
+      <td style="font-family:monospace;font-size:0.65rem">${entry.serial}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function exportSessionLog() {
+  let csv = 'Time,Drug,NDC,Lot,Expiration,Type,Serial,Session\n';
+  sessionLog.forEach(e => {
+    csv += `"${e.time}","${e.drug}","${e.ndc}","${e.lot}","${e.exp}","${e.type}","${e.serial}","${e.session||''}"\n`;
+  });
+  downloadFile('autom_session_log.csv', csv);
+}
+
+function clearLog() { sessionLog = []; updateLogTable(); }
+
+// ===== INIT =====
+loadData().then(() => generateSession());
+</script>
+</body>
+</html>
